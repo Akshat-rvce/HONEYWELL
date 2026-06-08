@@ -1,0 +1,4 @@
+speaker_id	accent
+ABA	Hindi
+ASI	Chinese
+BWC	Korean
