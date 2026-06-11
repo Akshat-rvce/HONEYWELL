@@ -3,10 +3,10 @@ import FeatureCard from "../components/FeatureCard";
 import { motion } from "framer-motion";
 
 const features = [
-    { title: "Accent Detection", description: "Identify spoken accents with mock AI confidence.", icon: "🧠" },
-    { title: "Accent Conversion", description: "Toggle voice accents while preserving the natural timbre.", icon: "🎧" },
-    { title: "Emotion Preservation", description: "Keep expressive speech characteristics intact.", icon: "✨" },
-    { title: "Real-Time Processing", description: "Fast results for your demo workflows.", icon: "⚡" },
+    { title: "Accent Detection", description: "Identify spoken accents with mock AI confidence.", icon: "AI" },
+    { title: "Accent Conversion", description: "Toggle voice accents while preserving the natural timbre.", icon: "AC" },
+    { title: "Emotion Preservation", description: "Keep expressive speech characteristics intact.", icon: "EQ" },
+    { title: "Real-Time Processing", description: "Fast results for your demo workflows.", icon: "RT" },
 ];
 
 const steps = [

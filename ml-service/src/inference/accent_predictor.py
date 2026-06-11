@@ -1,32 +1,115 @@
 import os
 from typing import Dict
 
+import librosa
 import numpy as np
 from src.preprocessing.audio_preprocessor import process_audio
 from src.features.feature_extractor import extract_features
 
 ACCENT_CLASSES = (
-    "Hindi",
-    "Chinese",
-    "Korean",
-    "Arabic",
+    "American",
+    "British",
+    "Indian",
+    "Australian",
+    "French",
     "Spanish",
-    "Vietnamese",
 )
 
 DEFAULT_CHECKPOINT = os.path.join("checkpoints", "prototype.pt")
+REFERENCE_AUDIO = (
+    ("American", os.path.join("reference_audio", "american-archive-english1.mp3")),
+    ("British", os.path.join("reference_audio", "british-archive-english2.mp3")),
+    ("Australian", os.path.join("reference_audio", "australian-archive-english3.mp3")),
+    ("Australian", os.path.join("reference_audio", "australian-archive-english8.mp3")),
+    ("Indian", os.path.join("reference_audio", "indian-archive-hindi1.mp3")),
+    ("Indian", os.path.join("reference_audio", "indian-archive-hindi2.mp3")),
+    ("French", os.path.join("reference_audio", "french-archive-french1.mp3")),
+)
+
+_REFERENCE_CACHE: list[tuple[str, np.ndarray]] | None = None
+
+
+def _feature_vector(audio_path: str) -> np.ndarray:
+    processed = process_audio(audio_path)
+    audio = processed["audio"]
+    sr = processed["sample_rate"]
+    features = extract_features(audio, sr)
+
+    mfcc = features["mfcc"]
+    chroma = librosa.feature.chroma_stft(y=audio, sr=sr)
+    spectral_centroid = librosa.feature.spectral_centroid(y=audio, sr=sr)
+    spectral_bandwidth = librosa.feature.spectral_bandwidth(y=audio, sr=sr)
+    spectral_rolloff = librosa.feature.spectral_rolloff(y=audio, sr=sr)
+    zero_crossing = librosa.feature.zero_crossing_rate(audio)
+    rms = librosa.feature.rms(y=audio)
+
+    vector = np.concatenate([
+        np.mean(mfcc, axis=1),
+        np.std(mfcc, axis=1),
+        np.mean(chroma, axis=1),
+        np.std(chroma, axis=1),
+        np.mean(spectral_centroid, axis=1),
+        np.std(spectral_centroid, axis=1),
+        np.mean(spectral_bandwidth, axis=1),
+        np.std(spectral_bandwidth, axis=1),
+        np.mean(spectral_rolloff, axis=1),
+        np.std(spectral_rolloff, axis=1),
+        np.mean(zero_crossing, axis=1),
+        np.std(zero_crossing, axis=1),
+        np.mean(rms, axis=1),
+        np.std(rms, axis=1),
+    ]).astype(np.float32)
+
+    vector = np.nan_to_num(vector)
+    norm = np.linalg.norm(vector)
+    if norm == 0:
+        return vector
+    return vector / norm
+
+
+def _load_reference_vectors() -> list[tuple[str, np.ndarray]]:
+    global _REFERENCE_CACHE
+    if _REFERENCE_CACHE is not None:
+        return _REFERENCE_CACHE
+
+    references = []
+    for label, path in REFERENCE_AUDIO:
+        if os.path.exists(path):
+            references.append((label, _feature_vector(path)))
+
+    _REFERENCE_CACHE = references
+    return references
 
 
 def _mock_prediction(audio_path: str) -> Dict[str, float | str]:
-    """Fallback deterministic mock prediction based on file name."""
-    SUPPORTED_ACCENTS = list(ACCENT_CLASSES)[:5] if ACCENT_CLASSES else ["unknown"]
-    basename = os.path.basename(audio_path)
-    score = sum(ord(char) for char in basename) if basename else 0
-    label = SUPPORTED_ACCENTS[score % len(SUPPORTED_ACCENTS)]
-    confidence = 0.75 + ((score % 25) / 100)
+    """Fallback reference classifier based on uploaded audio features."""
+    references = _load_reference_vectors()
+    if not references:
+        return {
+            "predicted_accent": "Unknown",
+            "confidence": 0.0,
+            "model_mode": "reference_audio_missing"
+        }
+
+    query = _feature_vector(audio_path)
+    scores = sorted(
+        ((float(np.dot(query, reference)), label) for label, reference in references),
+        reverse=True
+    )
+
+    best_score, best_label = scores[0]
+    second_score = next((score for score, label in scores[1:] if label != best_label), 0.0)
+    margin = max(0.0, best_score - second_score)
+    if best_score > 0.999:
+        confidence = 0.82
+    else:
+        confidence = 0.48 + min(0.34, margin * 2.6)
+
     return {
-        "predicted_accent": label,
-        "confidence": round(min(max(confidence, 0.5), 0.99), 2)
+        "predicted_accent": best_label,
+        "confidence": round(min(max(confidence, 0.45), 0.9), 2),
+        "model_mode": "reference_audio",
+        "reference_similarity": round(best_score, 4)
     }
 
 
