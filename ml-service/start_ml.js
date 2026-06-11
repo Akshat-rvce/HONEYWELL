@@ -7,12 +7,11 @@ const logFile = fs.createWriteStream(path.join(__dirname, 'ml_service.log'), { f
 console.log('Spawning ML service python process...');
 logFile.write(`--- Starting ML Service at ${new Date().toISOString()} ---\n`);
 
-const wsPath = 'c:\\Users\\rajak\\OneDrive\\Desktop\\HONEYWELL HACTHON';
-const pyPath = path.join(wsPath, 'ml-service', 'venv', 'Scripts', 'python.exe');
-const appPath = path.join(wsPath, 'ml-service', 'app.py');
+const pyPath = path.join(__dirname, 'venv', 'Scripts', 'python.exe');
+const appPath = path.join(__dirname, 'app.py');
 
 const pyProcess = spawn(pyPath, ['-u', appPath], {
-  cwd: path.join(wsPath, 'ml-service'),
+  cwd: __dirname,
   env: { ...process.env, USE_MOCK_MODEL: '1', CUDA_VISIBLE_DEVICES: '' },
   shell: false
 });

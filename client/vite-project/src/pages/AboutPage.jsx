@@ -1,12 +1,12 @@
 import FeatureCard from "../components/FeatureCard";
 
 const stack = [
-    { title: "React", description: "Modern UI and routing.", icon: "⚛️" },
-    { title: "Express", description: "API routing and middleware.", icon: "🚀" },
-    { title: "FastAPI", description: "Python inference service.", icon: "🐍" },
-    { title: "PyTorch", description: "Future model integration.", icon: "🔥" },
-    { title: "Librosa", description: "Audio preprocessing and feature extraction.", icon: "🎵" },
-    { title: "MongoDB", description: "Demo-ready storage architecture.", icon: "🍃" },
+    { title: "React", description: "Modern UI and routing.", icon: "UI" },
+    { title: "Express", description: "API routing and middleware.", icon: "API" },
+    { title: "FastAPI", description: "Python inference service.", icon: "PY" },
+    { title: "PyTorch", description: "Future model integration.", icon: "ML" },
+    { title: "Librosa", description: "Audio preprocessing and feature extraction.", icon: "DSP" },
+    { title: "MongoDB", description: "Demo-ready storage architecture.", icon: "DB" },
 ];
 
 function AboutPage() {

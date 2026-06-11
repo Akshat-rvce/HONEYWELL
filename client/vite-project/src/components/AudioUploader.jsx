@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 
 const supportedFormats = ["audio/wav", "audio/mp3", "audio/mpeg"];
 
@@ -85,7 +84,7 @@ function AudioUploader({ file, onFileChange, fileInfo, setFileInfo }) {
             >
                 <label className="flex cursor-pointer flex-col items-center justify-center gap-4 text-center text-sm text-muted">
                     <div className="inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-white/5 text-2xl text-primary">
-                        🎙
+                        MIC
                     </div>
                     <span className="max-w-sm leading-6">
                         Drop your WAV or MP3 file here, or use the picker below.

@@ -12,6 +12,14 @@ import time
 app = FastAPI()
 
 
+def _safe_temp_suffix(filename: str) -> str:
+    safe_name = "".join(
+        char if char.isalnum() or char in (".", "-", "_") else "_"
+        for char in os.path.basename(filename or "audio.wav")
+    )
+    return f"_{safe_name}"
+
+
 @app.get("/")
 def home():
     return {
@@ -67,7 +75,7 @@ async def upload_audio(file: UploadFile = File(...)):
 @app.post("/predict-accent")
 async def predict_accent_endpoint(audio: UploadFile = File(...)):
 
-    extension = os.path.splitext(audio.filename)[1]
+    extension = _safe_temp_suffix(audio.filename)
 
     with tempfile.NamedTemporaryFile(
         delete=False,
@@ -86,6 +94,8 @@ async def predict_accent_endpoint(audio: UploadFile = File(...)):
         return {
             "predicted_accent": prediction["predicted_accent"],
             "confidence": prediction["confidence"],
+            "model_mode": prediction.get("model_mode"),
+            "reference_similarity": prediction.get("reference_similarity"),
             "duration_seconds": result["duration"],
             "sample_rate": result["sample_rate"]
         }
@@ -107,7 +117,7 @@ async def convert_audio(
     accentStrength: str = Form("1.0"),
     emotionLock: str = Form("true")
 ):
-    extension = os.path.splitext(audio.filename)[1]
+    extension = _safe_temp_suffix(audio.filename)
 
     with tempfile.NamedTemporaryFile(
         delete=False,

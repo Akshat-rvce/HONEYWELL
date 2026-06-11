@@ -50,8 +50,10 @@ function ResultsPage() {
                     <div className="rounded-[40px] border border-white/10 bg-surface/80 p-8 shadow-glow">
                         <p className="text-sm uppercase tracking-[0.4em] text-primary">Prediction summary</p>
                         <div className="mt-8 grid gap-4">
+                            <ResultCard title="Uploaded File" value={fileInfo?.filename || "-"} />
                             <ResultCard title="Source Accent" value={conversion.sourceAccent || analysis?.predicted_accent || "-"} />
                             <ResultCard title="Target Accent" value={conversion.targetAccent || "-"} />
+                            <ResultCard title="Audio Duration" value={fileInfo?.duration ? `${fileInfo.duration.toFixed(2)}s` : "-"} />
                             <ResultCard title="Conversion Strength" value={conversion.accentStrength !== undefined ? `${Math.round(conversion.accentStrength * 100)}%` : "100%"} />
                             <ResultCard title="Emotion Lock" value={conversion.emotionLock ? "Active (Locked)" : "Inactive"} />
                             <ResultCard title="Emotion Preservation" value={emotionPreservationRate} />
