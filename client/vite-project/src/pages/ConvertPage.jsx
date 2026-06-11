@@ -5,7 +5,7 @@ import AudioUploader from "../components/AudioUploader";
 import AccentSelector from "../components/AccentSelector";
 import MetricCard from "../components/MetricCard";
 import LoadingSpinner from "../components/LoadingSpinner";
-import { predictAccent, convertAccent } from "../services/api";
+import { predictAccent, convertAccent, BASE_URL } from "../services/api";
 
 const accents = ["American", "British", "Indian", "Australian"];
 
@@ -14,6 +14,8 @@ function ConvertPage() {
     const [file, setFile] = useState(null);
     const [fileInfo, setFileInfo] = useState(null);
     const [targetAccent, setTargetAccent] = useState(accents[0]);
+    const [accentStrength, setAccentStrength] = useState(1.0);
+    const [emotionLock, setEmotionLock] = useState(true);
     const [analysis, setAnalysis] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -53,14 +55,18 @@ function ConvertPage() {
         setError("");
 
         try {
-            const response = await convertAccent(file, targetAccent);
+            const response = await convertAccent(file, targetAccent, accentStrength, emotionLock);
             navigate("/results", {
                 state: {
                     fileInfo,
                     analysis,
-                    conversion: response,
+                    conversion: {
+                        ...response,
+                        accentStrength,
+                        emotionLock,
+                    },
                     originalAudioUrl,
-                    convertedAudioUrl: `${window.location.origin}${response.downloadUrl}`,
+                    convertedAudioUrl: `${BASE_URL}${response.downloadUrl}`,
                 },
             });
         } catch (err) {
@@ -87,6 +93,43 @@ function ConvertPage() {
                     <AudioUploader file={file} onFileChange={setFile} fileInfo={fileInfo} setFileInfo={setFileInfo} />
 
                     <AccentSelector value={targetAccent} onChange={setTargetAccent} accents={accents} />
+
+                    <div className="rounded-[40px] border border-white/10 bg-surface/80 p-6 shadow-glow">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold text-text">Accent Strength</h3>
+                            <span className="text-sm font-semibold text-primary">{Math.round(accentStrength * 100)}%</span>
+                        </div>
+                        <input
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.05"
+                            value={accentStrength}
+                            onChange={(e) => setAccentStrength(parseFloat(e.target.value))}
+                            className="w-full h-2 rounded-lg bg-white/10 appearance-none cursor-pointer accent-primary"
+                        />
+                        <p className="mt-2 text-xs text-muted leading-5">
+                            Interpolate between original voice accent (0%) and complete target accent (100%).
+                        </p>
+                    </div>
+
+                    <div className="rounded-[40px] border border-white/10 bg-surface/80 p-6 shadow-glow flex items-center justify-between">
+                        <div>
+                            <h3 className="text-lg font-semibold text-text">Emotion Lock</h3>
+                            <p className="mt-1 text-xs text-muted leading-5">
+                                Lock and preserve pitch profiles and emotional arousal vectors during transition.
+                            </p>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={emotionLock}
+                                onChange={(e) => setEmotionLock(e.target.checked)}
+                                className="sr-only peer"
+                            />
+                            <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-text after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
 
                     <div className="flex flex-col gap-4 rounded-[32px] border border-white/10 bg-[#0f1528]/90 p-6 shadow-sm sm:flex-row">
                         <button

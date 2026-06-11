@@ -2,11 +2,17 @@ import os
 from typing import Dict
 
 import numpy as np
-import torch
-from src.models.accent_classifier import AccentClassifier, ACCENT_CLASSES
 from src.preprocessing.audio_preprocessor import process_audio
 from src.features.feature_extractor import extract_features
 
+ACCENT_CLASSES = (
+    "Hindi",
+    "Chinese",
+    "Korean",
+    "Arabic",
+    "Spanish",
+    "Vietnamese",
+)
 
 DEFAULT_CHECKPOINT = os.path.join("checkpoints", "prototype.pt")
 
@@ -31,6 +37,10 @@ def _predict_with_checkpoint(audio_path: str, checkpoint_path: str) -> Dict[str,
     """
     if not os.path.exists(checkpoint_path):
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+
+    # Load torch and model dynamically to avoid startup overhead/hangs
+    import torch
+    from src.models.accent_classifier import AccentClassifier
 
     # Load and prepare model
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -67,12 +77,15 @@ def _predict_with_checkpoint(audio_path: str, checkpoint_path: str) -> Dict[str,
 def predict_accent(audio_path: str) -> Dict[str, float | str]:
     """Predict the accent for a single audio file path.
 
-    If a checkpoint exists at `DEFAULT_CHECKPOINT` it will be used. Otherwise
-    this function falls back to a deterministic mock prediction to keep the
-    API responsive during development.
+    If a checkpoint exists at `DEFAULT_CHECKPOINT` and USE_MOCK_MODEL is not "1"
+    it will be used. Otherwise this function falls back to a deterministic mock
+    prediction to keep the API responsive during development.
     """
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"Audio file not found: {audio_path}")
+
+    if os.environ.get("USE_MOCK_MODEL", "1") == "1":
+        return _mock_prediction(audio_path)
 
     # Use a trained checkpoint if available
     checkpoint = os.environ.get("MODEL_CHECKPOINT", DEFAULT_CHECKPOINT)
@@ -85,3 +98,4 @@ def predict_accent(audio_path: str) -> Dict[str, float | str]:
 
     # Default fallback
     return _mock_prediction(audio_path)
+

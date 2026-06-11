@@ -33,10 +33,10 @@ htmlcov/
 checkpoints/
 
 # Dataset, outputs, and uploads
-/datasets/
-/data/
-/storage/
-/uploads/
+datasets/
+data/
+storage/
+uploads/
 outputs/
 
 # Node
